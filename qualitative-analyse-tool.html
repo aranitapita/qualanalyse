@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QualAnalyse – Grounded Theory Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1916;
+    --surface2: #242220;
+    --surface3: #2e2b28;
+    --border: #3a3733;
+    --accent: #c9a84c;
+    --accent2: #7eb89a;
+    --accent3: #9b7eb8;
+    --text: #e8e4dc;
+    --text-muted: #8a8580;
+    --text-dim: #5a5650;
+    --phase1: #c9a84c;
+    --phase2: #7eb89a;
+    --phase3: #9b7eb8;
+    --danger: #c97b7b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text-muted); font-style: italic; font-size: 0.9rem; margin-left: 0.5rem; }
+
+  .lang-switcher {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .lang-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    transition: all 0.2s;
+  }
+
+  .lang-btn.active, .lang-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* PHASE NAV */
+  .phase-nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .phase-tab {
+    flex: 1;
+    padding: 1rem 1.5rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .phase-tab .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    opacity: 0.4;
+  }
+
+  .phase-tab[data-phase="1"].active { border-color: var(--phase1); color: var(--phase1); }
+  .phase-tab[data-phase="2"].active { border-color: var(--phase2); color: var(--phase2); }
+  .phase-tab[data-phase="3"].active { border-color: var(--phase3); color: var(--phase3); }
+  .phase-tab:hover { background: var(--surface2); }
+
+  /* MAIN */
+  .main {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: calc(100vh - 110px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 110px);
+  }
+
+  .sidebar-section label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  textarea, input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    padding: 0.7rem;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    min-height: 180px;
+    line-height: 1.6;
+  }
+
+  select option { background: var(--surface2); }
+
+  .btn {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: var(--surface3);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-phase2 { background: var(--phase2); color: var(--bg); }
+  .btn-phase3 { background: var(--phase3); color: var(--bg); }
+
+  /* CONTENT AREA */
+  .content {
+    padding: 1.5rem 2rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 110px);
+  }
+
+  .phase-panel { display: none; }
+  .phase-panel.active { display: block; }
+
+  .phase-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phase-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .phase-desc {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  /* CODE CARDS */
+  .codes-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .code-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .code-card:hover { border-color: var(--accent); }
+
+  .code-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.5rem;
+    gap: 1rem;
+  }
+
+  .code-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--accent);
+    flex: 1;
+  }
+
+  .code-meta {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+    border: 1px solid;
+    letter-spacing: 0.05em;
+  }
+
+  .tag-wfrage { border-color: var(--phase2); color: var(--phase2); }
+  .tag-familie { border-color: var(--phase3); color: var(--phase3); }
+
+  .code-passage {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-bottom: 0.5rem;
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--border);
+    line-height: 1.5;
+  }
+
+  .code-interpretation {
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .code-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .btn-sm {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.75rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* CATEGORY CARDS (Phase 2) */
+  .category-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+    border-left: 3px solid var(--phase2);
+  }
+
+  .category-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--phase2);
+    margin-bottom: 0.5rem;
+  }
+
+  .paradigm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .paradigm-box {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 0.7rem;
+  }
+
+  .paradigm-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .paradigm-value {
+    font-size: 0.82rem;
+    color: var(--text);
+  }
+
+  /* CORE CATEGORY (Phase 3) */
+  .core-card {
+    background: var(--surface);
+    border: 1px solid var(--phase3);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .core-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--phase3);
+    margin-bottom: 0.75rem;
+  }
+
+  .story-box {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    margin-top: 1rem;
+  }
+
+  /* LOADING */
+  .loading-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    gap: 1rem;
+    color: var(--text-muted);
+  }
+
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    gap: 0.75rem;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .empty-icon { font-size: 2.5rem; opacity: 0.4; }
+  .empty-text { font-size: 0.85rem; max-width: 300px; line-height: 1.6; }
+
+  /* EXPORT */
+  .export-bar {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .export-bar .btn {
+    width: auto;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+  }
+
+  /* COUNTER */
+  .counter {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 0.75rem;
+  }
+
+  /* EDIT MODE */
+  .edit-input {
+    background: var(--surface3);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 0.3rem 0.5rem;
+    width: 100%;
+    outline: none;
+  }
+
+  /* STREAMING TEXT */
+  .streaming { opacity: 0.7; }
+  .streaming::after {
+    content: '▋';
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 1.2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 1.5rem; margin-bottom: 0.3rem; opacity: 0.5; }
+  .upload-label { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+  .upload-success {
+    font-size: 0.78rem; color: var(--accent2);
+    margin-top: 0.4rem; font-family: 'DM Mono', monospace;
+  }
+
+  .info-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .progress-indicator {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .prog-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .prog-dot.done { background: var(--accent); }
+  .prog-dot.phase2 { background: var(--phase2); }
+  .prog-dot.phase3 { background: var(--phase3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">QualAnalyse <span>Grounded Theory</span></div>
+  <div class="lang-switcher">
+    <button class="lang-btn active" onclick="setLang('de')">DE</button>
+    <button class="lang-btn" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('fr')">FR</button>
+    <button class="lang-btn" onclick="setLang('it')">IT</button>
+  </div>
+</header>
+
+<nav class="phase-nav">
+  <button class="phase-tab active" data-phase="1" onclick="switchPhase(1)">
+    <span class="num">I</span> <span data-i18n="phase1_tab">Offenes Codieren</span>
+  </button>
+  <button class="phase-tab" data-phase="2" onclick="switchPhase(2)">
+    <span class="num">II</span> <span data-i18n="phase2_tab">Axiales Codieren</span>
+  </button>
+  <button class="phase-tab" data-phase="3" onclick="switchPhase(3)">
+    <span class="num">III</span> <span data-i18n="phase3_tab">Selektives Codieren</span>
+  </button>
+</nav>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Phase 1 Sidebar -->
+    <div id="sidebar-p1">
+      <div class="sidebar-section">
+        <label data-i18n="label_research_q">Forschungsfrage</label>
+        <input type="text" id="researchQ" placeholder="z.B. Was ist eine gute Lehrperson?" />
+      </div>
+      <div class="sidebar-section">
+        <label data-i18n="label_upload">Datei hochladen (Word / PDF)</label>
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept=".docx,.pdf,.txt" onchange="handleFileUpload(this.files[0])" />
+          <div class="upload-icon">📄</div>
+          <div class="upload-label">Word (.docx), PDF oder .txt hier reinziehen<br>oder klicken zum Auswählen</div>
+          <div class="upload-success" id="uploadSuccess" style="display:none"></div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <label data-i18n="label_transcript">Oder Text direkt einfügen</label>
+        <textarea id="transcript" placeholder="Transkript hier einfügen..."></textarea>
+      </div>
+      <div class="sidebar-section">
+        <label data-i18n="label_passage_size">Analyseeinheit</label>
+        <select id="passageSize">
+          <option value="fine" data-i18n="opt_fine">Zeilenweise (fein)</option>
+          <option value="medium" selected data-i18n="opt_medium">Absatzweise (mittel)</option>
+          <option value="coarse" data-i18n="opt_coarse">Abschnittweise (grob)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="analyzeBtn" onclick="runPhase1()">
+        <span>⟳</span> <span data-i18n="btn_analyze">Analyse starten</span>
+      </button>
+      <div class="info-box" data-i18n="info_p1">
+        Die KI analysiert das Transkript nach GT-Phase 1 und schlägt In-vivo-Codes vor. Du kannst jeden Code bearbeiten oder löschen.
+      </div>
+    </div>
+
+    <!-- Phase 2 Sidebar -->
+    <div id="sidebar-p2" style="display:none">
+      <div class="info-box" data-i18n="info_p2">
+        Die Codes aus Phase 1 werden nach Ähnlichkeiten geclustert und mit dem Codierparadigma nach Strauss strukturiert.
+      </div>
+      <button class="btn btn-phase2" id="axialBtn" onclick="runPhase2()" style="margin-top:0.5rem">
+        <span>⟳</span> <span data-i18n="btn_axial">Axiales Codieren starten</span>
+      </button>
+    </div>
+
+    <!-- Phase 3 Sidebar -->
+    <div id="sidebar-p3" style="display:none">
+      <div class="info-box" data-i18n="info_p3">
+        Aus den Kategorien wird die Kernkategorie identifiziert. Die KI formuliert eine zusammenfassende "Geschichte" der Daten.
+      </div>
+      <button class="btn btn-phase3" id="selectiveBtn" onclick="runPhase3()" style="margin-top:0.5rem">
+        <span>⟳</span> <span data-i18n="btn_selective">Kernkategorie identifizieren</span>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- PHASE 1 -->
+    <div class="phase-panel active" id="panel-1">
+      <div class="phase-header">
+        <div class="progress-indicator">
+          <div class="prog-dot" id="dot1"></div>
+          <div class="prog-dot" id="dot2"></div>
+          <div class="prog-dot" id="dot3"></div>
+        </div>
+        <h2 class="phase-title" style="color:var(--phase1)" data-i18n="phase1_title">Phase I — Offenes Codieren</h2>
+        <p class="phase-desc" data-i18n="phase1_desc">In-vivo-Codes werden direkt aus den Daten gewonnen. Induktives Vorgehen, keine Theorien a priori.</p>
+      </div>
+      <div id="p1-content">
+        <div class="empty-state">
+          <div class="empty-icon">◈</div>
+          <div class="empty-text" data-i18n="empty_p1">Füge ein Transkript ein und starte die Analyse, um Codes zu generieren.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="phase-panel" id="panel-2">
+      <div class="phase-header">
+        <div class="progress-indicator">
+          <div class="prog-dot done" id="dot1b"></div>
+          <div class="prog-dot" id="dot2b"></div>
+          <div class="prog-dot" id="dot3b"></div>
+        </div>
+        <h2 class="phase-title" style="color:var(--phase2)" data-i18n="phase2_title">Phase II — Axiales Codieren</h2>
+        <p class="phase-desc" data-i18n="phase2_desc">Codes werden zu Kategorien geclustert. Beziehungen nach dem Strauss-Codierparadigma werden ermittelt.</p>
+      </div>
+      <div id="p2-content">
+        <div class="empty-state">
+          <div class="empty-icon">◈</div>
+          <div class="empty-text" data-i18n="empty_p2">Schliesse zuerst Phase I ab und starte dann das axiale Codieren.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div class="phase-panel" id="panel-3">
+      <div class="phase-header">
+        <div class="progress-indicator">
+          <div class="prog-dot done"></div>
+          <div class="prog-dot phase2"></div>
+          <div class="prog-dot" id="dot3c"></div>
+        </div>
+        <h2 class="phase-title" style="color:var(--phase3)" data-i18n="phase3_title">Phase III — Selektives Codieren</h2>
+        <p class="phase-desc" data-i18n="phase3_desc">Die Kernkategorie wird identifiziert und eine zusammenfassende Theorie formuliert.</p>
+      </div>
+      <div id="p3-content">
+        <div class="empty-state">
+          <div class="empty-icon">◈</div>
+          <div class="empty-text" data-i18n="empty_p3">Schliesse zuerst Phase II ab und starte dann das selektive Codieren.</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────
+let currentLang = 'de';
+let codes = [];       // Phase 1 results
+let categories = [];  // Phase 2 results
+let coreResult = null; // Phase 3 result
+
+// ─── I18N ────────────────────────────────────────────────────────
+const i18n = {
+  de: {
+    phase1_tab: 'Offenes Codieren',
+    phase2_tab: 'Axiales Codieren',
+    phase3_tab: 'Selektives Codieren',
+    phase1_title: 'Phase I — Offenes Codieren',
+    phase2_title: 'Phase II — Axiales Codieren',
+    phase3_title: 'Phase III — Selektives Codieren',
+    phase1_desc: 'In-vivo-Codes werden direkt aus den Daten gewonnen. Induktives Vorgehen, keine Theorien a priori.',
+    phase2_desc: 'Codes werden zu Kategorien geclustert. Beziehungen nach dem Strauss-Codierparadigma werden ermittelt.',
+    phase3_desc: 'Die Kernkategorie wird identifiziert und eine zusammenfassende Theorie formuliert.',
+    label_research_q: 'Forschungsfrage',
+    label_transcript: 'Interviewtranskript',
+    label_passage_size: 'Analyseeinheit',
+    opt_fine: 'Zeilenweise (fein)',
+    opt_medium: 'Absatzweise (mittel)',
+    opt_coarse: 'Abschnittweise (grob)',
+    btn_analyze: 'Analyse starten',
+    btn_axial: 'Axiales Codieren starten',
+    btn_selective: 'Kernkategorie identifizieren',
+    info_p1: 'Die KI analysiert das Transkript nach GT-Phase 1 und schlägt In-vivo-Codes vor. Du kannst jeden Code bearbeiten oder löschen.',
+    info_p2: 'Die Codes aus Phase 1 werden nach Ähnlichkeiten geclustert und mit dem Codierparadigma nach Strauss strukturiert.',
+    info_p3: 'Aus den Kategorien wird die Kernkategorie identifiziert. Die KI formuliert eine zusammenfassende "Geschichte" der Daten.',
+    empty_p1: 'Füge ein Transkript ein und starte die Analyse, um Codes zu generieren.',
+    empty_p2: 'Schliesse zuerst Phase I ab und starte dann das axiale Codieren.',
+    empty_p3: 'Schliesse zuerst Phase II ab und starte dann das selektive Codieren.',
+    loading_p1: 'Codes werden generiert...',
+    loading_p2: 'Kategorien werden gebildet...',
+    loading_p3: 'Kernkategorie wird identifiziert...',
+    export_txt: 'Als Text exportieren',
+    edit: 'Bearbeiten',
+    delete: 'Löschen',
+    save: 'Speichern',
+    codes_found: 'Codes gefunden',
+    categories_found: 'Kategorien gebildet',
+  },
+  en: {
+    phase1_tab: 'Open Coding',
+    phase2_tab: 'Axial Coding',
+    phase3_tab: 'Selective Coding',
+    phase1_title: 'Phase I — Open Coding',
+    phase2_title: 'Phase II — Axial Coding',
+    phase3_title: 'Phase III — Selective Coding',
+    phase1_desc: 'In-vivo codes are derived directly from the data. Inductive approach, no a priori theories.',
+    phase2_desc: 'Codes are clustered into categories. Relationships are established using the Strauss coding paradigm.',
+    phase3_desc: 'The core category is identified and a summarizing theory is formulated.',
+    label_research_q: 'Research Question',
+    label_transcript: 'Interview Transcript',
+    label_passage_size: 'Analysis Unit',
+    opt_fine: 'Line by line (fine)',
+    opt_medium: 'Paragraph by paragraph (medium)',
+    opt_coarse: 'Section by section (coarse)',
+    btn_analyze: 'Start Analysis',
+    btn_axial: 'Start Axial Coding',
+    btn_selective: 'Identify Core Category',
+    info_p1: 'The AI analyses the transcript following GT Phase 1 and suggests in-vivo codes. You can edit or delete each code.',
+    info_p2: 'Codes from Phase 1 are clustered by similarity and structured using the Strauss coding paradigm.',
+    info_p3: 'The core category is identified from the categories. The AI formulates a summarizing "story" of the data.',
+    empty_p1: 'Add a transcript and start the analysis to generate codes.',
+    empty_p2: 'Complete Phase I first, then start axial coding.',
+    empty_p3: 'Complete Phase II first, then start selective coding.',
+    loading_p1: 'Generating codes...',
+    loading_p2: 'Forming categories...',
+    loading_p3: 'Identifying core category...',
+    export_txt: 'Export as text',
+    edit: 'Edit',
+    delete: 'Delete',
+    save: 'Save',
+    codes_found: 'codes found',
+    categories_found: 'categories formed',
+  },
+  fr: {
+    phase1_tab: 'Codage ouvert',
+    phase2_tab: 'Codage axial',
+    phase3_tab: 'Codage sélectif',
+    phase1_title: 'Phase I — Codage ouvert',
+    phase2_title: 'Phase II — Codage axial',
+    phase3_title: 'Phase III — Codage sélectif',
+    phase1_desc: 'Les codes in-vivo sont tirés directement des données. Approche inductive, sans théories a priori.',
+    phase2_desc: 'Les codes sont regroupés en catégories. Les relations sont établies selon le paradigme de codage de Strauss.',
+    phase3_desc: 'La catégorie centrale est identifiée et une théorie récapitulative est formulée.',
+    label_research_q: 'Question de recherche',
+    label_transcript: 'Transcription',
+    label_passage_size: 'Unité d\'analyse',
+    opt_fine: 'Ligne par ligne (fin)',
+    opt_medium: 'Paragraphe par paragraphe (moyen)',
+    opt_coarse: 'Section par section (grossier)',
+    btn_analyze: 'Lancer l\'analyse',
+    btn_axial: 'Lancer le codage axial',
+    btn_selective: 'Identifier la catégorie centrale',
+    info_p1: 'L\'IA analyse la transcription selon la Phase 1 de la GT et propose des codes in-vivo.',
+    info_p2: 'Les codes de la Phase 1 sont regroupés par similarité et structurés selon le paradigme de Strauss.',
+    info_p3: 'La catégorie centrale est identifiée à partir des catégories.',
+    empty_p1: 'Ajoutez une transcription et lancez l\'analyse pour générer des codes.',
+    empty_p2: 'Complétez d\'abord la Phase I, puis lancez le codage axial.',
+    empty_p3: 'Complétez d\'abord la Phase II, puis lancez le codage sélectif.',
+    loading_p1: 'Génération des codes...',
+    loading_p2: 'Formation des catégories...',
+    loading_p3: 'Identification de la catégorie centrale...',
+    export_txt: 'Exporter en texte',
+    edit: 'Modifier',
+    delete: 'Supprimer',
+    save: 'Enregistrer',
+    codes_found: 'codes trouvés',
+    categories_found: 'catégories formées',
+  },
+  it: {
+    phase1_tab: 'Codifica aperta',
+    phase2_tab: 'Codifica assiale',
+    phase3_tab: 'Codifica selettiva',
+    phase1_title: 'Fase I — Codifica aperta',
+    phase2_title: 'Fase II — Codifica assiale',
+    phase3_title: 'Fase III — Codifica selettiva',
+    phase1_desc: 'I codici in-vivo sono derivati direttamente dai dati. Approccio induttivo, senza teorie a priori.',
+    phase2_desc: 'I codici vengono raggruppati in categorie. Le relazioni vengono stabilite usando il paradigma di codifica di Strauss.',
+    phase3_desc: 'La categoria centrale viene identificata e viene formulata una teoria riassuntiva.',
+    label_research_q: 'Domanda di ricerca',
+    label_transcript: 'Trascrizione',
+    label_passage_size: 'Unità di analisi',
+    opt_fine: 'Riga per riga (fine)',
+    opt_medium: 'Paragrafo per paragrafo (medio)',
+    opt_coarse: 'Sezione per sezione (grossolano)',
+    btn_analyze: 'Avvia analisi',
+    btn_axial: 'Avvia codifica assiale',
+    btn_selective: 'Identifica categoria centrale',
+    info_p1: 'L\'IA analizza la trascrizione seguendo la Fase 1 della GT e suggerisce codici in-vivo.',
+    info_p2: 'I codici della Fase 1 vengono raggruppati per similarità e strutturati secondo il paradigma di Strauss.',
+    info_p3: 'La categoria centrale viene identificata dalle categorie.',
+    empty_p1: 'Aggiungi una trascrizione e avvia l\'analisi per generare codici.',
+    empty_p2: 'Completa prima la Fase I, poi avvia la codifica assiale.',
+    empty_p3: 'Completa prima la Fase II, poi avvia la codifica selettiva.',
+    loading_p1: 'Generazione codici...',
+    loading_p2: 'Formazione categorie...',
+    loading_p3: 'Identificazione categoria centrale...',
+    export_txt: 'Esporta come testo',
+    edit: 'Modifica',
+    delete: 'Elimina',
+    save: 'Salva',
+    codes_found: 'codici trovati',
+    categories_found: 'categorie formate',
+  }
+};
+
+function t(key) { return (i18n[currentLang] && i18n[currentLang][key]) || i18n['de'][key] || key; }
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.lang-btn[onclick="setLang('${lang}')"]`).classList.add('active');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+  // Re-render if results exist
+  if (codes.length > 0) renderCodes();
+  if (categories.length > 0) renderCategories();
+  if (coreResult) renderCore();
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────
+function switchPhase(n) {
+  document.querySelectorAll('.phase-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.phase-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`panel-${n}`).classList.add('active');
+  document.querySelector(`.phase-tab[data-phase="${n}"]`).classList.add('active');
+  document.getElementById('sidebar-p1').style.display = n === 1 ? 'flex' : 'none';
+  document.getElementById('sidebar-p1').style.flexDirection = 'column';
+  document.getElementById('sidebar-p1').style.gap = '1.2rem';
+  document.getElementById('sidebar-p2').style.display = n === 2 ? 'block' : 'none';
+  document.getElementById('sidebar-p3').style.display = n === 3 ? 'block' : 'none';
+}
+
+// ─── API CALL ─────────────────────────────────────────────────────
+async function callClaude(systemPrompt, userPrompt) {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 4000,
+      system: systemPrompt,
+      messages: [{ role: "user", content: userPrompt }]
+    })
+  });
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+// ─── PHASE 1 ─────────────────────────────────────────────────────
+async function runPhase1() {
+  const transcript = document.getElementById('transcript').value.trim();
+  const researchQ = document.getElementById('researchQ').value.trim();
+  const passageSize = document.getElementById('passageSize').value;
+
+  if (!transcript) { alert('Bitte füge ein Transkript ein.'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px"></span> ${t('loading_p1')}`;
+
+  document.getElementById('p1-content').innerHTML = `
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div class="loading-text">${t('loading_p1')}</div>
+    </div>`;
+
+  const granularity = { fine: 'Zeile für Zeile', medium: 'Absatz für Absatz', coarse: 'grössere Abschnitte' }[passageSize];
+
+  const systemPrompt = `Du bist ein Experte für qualitative Sozialforschung und Grounded Theory (GT) nach Strauss & Corbin und Glaser. Du analysierst Interviewtranskripte nach der Methode des Offenen Codierens (Phase 1 der GT).
+
+Antworte ausschliesslich in validem JSON. Kein Text ausserhalb des JSON. Das Format ist ein Array von Code-Objekten.
+
+Analysiere ${granularity}. Für jede Passage erzeuge einen In-vivo-Code mit folgenden Feldern:
+- "code": Der Code-Name (kurz, aus den Daten, umgangssprachlich, kein Fachjargon ausser wenn die Person selbst diesen Begriff benutzt)
+- "passage": Die relevante Textpassage (max. 2 Sätze)
+- "wFrage": Eine der W-Fragen: "Was?", "Wer?", "Wie?", "Warum?", "Wozu?", "Womit?", "Veränderung?"
+- "codierFamilie": Eine Codier-Familie nach Glaser: "C-Familie", "Prozess-Familie", "Grad-Familie", "Typen-Familie", "Strategie-Familie", "Interaktions-Familie", "Identitäts-Familie", "Qualitative Sprung-Familie", "Kultur-Familie", "Konsens-Familie"
+- "interpretation": Analytischer Interpretationstext (2-4 Sätze, der über Paraphrase hinausgeht und das Konzept erarbeitet)
+
+Vermeide wissenschaftliche Theorien. Gehe induktiv vor. Erzeuge 8-15 Codes.`;
+
+  const userPrompt = `Forschungsfrage: ${researchQ || 'Was macht eine gute Lehrperson aus?'}
+
+Transkript:
+${transcript.substring(0, 6000)}`;
+
+  try {
+    const raw = await callClaude(systemPrompt, userPrompt);
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    codes = JSON.parse(cleaned);
+    renderCodes();
+    document.getElementById('dot1').classList.add('done');
+  } catch(e) {
+    document.getElementById('p1-content').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠</div><div class="empty-text">Fehler: ${e.message}</div></div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<span>⟳</span> <span data-i18n="btn_analyze">${t('btn_analyze')}</span>`;
+}
+
+function renderCodes() {
+  if (!codes.length) return;
+  const container = document.getElementById('p1-content');
+
+  let html = `<div class="export-bar">
+    <button class="btn btn-secondary" onclick="exportCodes()" style="width:auto;padding:0.5rem 1rem;font-size:0.8rem">${t('export_txt')}</button>
+  </div>
+  <div class="counter">${codes.length} ${t('codes_found')}</div>
+  <div class="codes-grid">`;
+
+  codes.forEach((c, i) => {
+    html += `<div class="code-card" id="code-${i}">
+      <div class="code-card-header">
+        <div class="code-label" id="code-label-${i}">${c.code}</div>
+        <div class="code-meta">
+          <span class="tag tag-wfrage">${c.wFrage || ''}</span>
+          <span class="tag tag-familie">${c.codierFamilie || ''}</span>
+        </div>
+      </div>
+      <div class="code-passage">"${c.passage || ''}"</div>
+      <div class="code-interpretation">${c.interpretation || ''}</div>
+      <div class="code-actions">
+        <button class="btn-sm" onclick="editCode(${i})">${t('edit')}</button>
+        <button class="btn-sm danger" onclick="deleteCode(${i})">${t('delete')}</button>
+      </div>
+    </div>`;
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function editCode(i) {
+  const labelEl = document.getElementById(`code-label-${i}`);
+  const current = codes[i].code;
+  labelEl.innerHTML = `<input class="edit-input" value="${current}" onblur="saveCode(${i}, this.value)" onkeydown="if(event.key==='Enter')saveCode(${i},this.value)" />`;
+  labelEl.querySelector('input').focus();
+}
+
+function saveCode(i, val) {
+  codes[i].code = val;
+  renderCodes();
+}
+
+function deleteCode(i) {
+  codes.splice(i, 1);
+  renderCodes();
+}
+
+function exportCodes() {
+  let text = `QUALANALYSE – PHASE I: OFFENES CODIEREN\n${'='.repeat(50)}\n\n`;
+  codes.forEach((c, i) => {
+    text += `CODE ${i+1}: ${c.code}\n`;
+    text += `W-Frage: ${c.wFrage} | Codier-Familie: ${c.codierFamilie}\n`;
+    text += `Passage: "${c.passage}"\n`;
+    text += `Interpretation: ${c.interpretation}\n\n`;
+  });
+  download('phase1_offenes_codieren.txt', text);
+}
+
+// ─── PHASE 2 ─────────────────────────────────────────────────────
+async function runPhase2() {
+  if (!codes.length) { alert('Bitte zuerst Phase 1 abschliessen.'); return; }
+
+  const btn = document.getElementById('axialBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px;border-top-color:var(--bg)"></span> ${t('loading_p2')}`;
+
+  document.getElementById('p2-content').innerHTML = `
+    <div class="loading-wrap">
+      <div class="spinner" style="border-top-color:var(--phase2)"></div>
+      <div class="loading-text">${t('loading_p2')}</div>
+    </div>`;
+
+  const systemPrompt = `Du bist ein Experte für Grounded Theory (Phase 2: Axiales Codieren). 
+Antworte ausschliesslich in validem JSON. Kein Text ausserhalb des JSON.
+
+Du erhältst eine Liste von Codes aus Phase 1. Gruppiere sie zu Kategorien und analysiere die Beziehungen nach dem Codierparadigma von Strauss (1998).
+
+Antworte mit einem JSON-Array von Kategorie-Objekten:
+- "kategorie": Name der Kategorie (abstrakter Begriff)
+- "codes": Array der zugehörigen Code-Namen
+- "ursachen": Ursächliche Bedingungen (was trägt zum Phänomen bei)
+- "phaenomen": Das zentrale Phänomen dieser Kategorie
+- "kontext": Kontextbedingungen (Zeit, Ort, Umfeld)
+- "handlungen": Handlungen/Interaktionen (prozessual oder zielorientiert)
+- "konsequenzen": Konsequenzen der Handlungen
+- "zusammenfassung": 2-3 Sätze analytische Zusammenfassung
+
+Bilde 3-6 Kategorien.`;
+
+  const codesText = codes.map(c => `"${c.code}": ${c.interpretation}`).join('\n');
+  const userPrompt = `Codes aus Phase 1:\n${codesText}`;
+
+  try {
+    const raw = await callClaude(systemPrompt, userPrompt);
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    categories = JSON.parse(cleaned);
+    renderCategories();
+    document.getElementById('dot2b').classList.add('phase2');
+  } catch(e) {
+    document.getElementById('p2-content').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠</div><div class="empty-text">Fehler: ${e.message}</div></div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<span>⟳</span> ${t('btn_axial')}`;
+}
+
+function renderCategories() {
+  const container = document.getElementById('p2-content');
+
+  let html = `<div class="export-bar">
+    <button class="btn btn-secondary" onclick="exportCategories()" style="width:auto;padding:0.5rem 1rem;font-size:0.8rem">${t('export_txt')}</button>
+  </div>
+  <div class="counter">${categories.length} ${t('categories_found')}</div>`;
+
+  categories.forEach((cat, i) => {
+    html += `<div class="category-card">
+      <div class="category-name">${cat.kategorie}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem">
+        ${(cat.codes || []).map(c => `<span class="tag tag-wfrage" style="margin-right:0.3rem">${c}</span>`).join('')}
+      </div>
+      <div style="font-size:0.85rem;color:var(--text);margin-bottom:0.75rem">${cat.zusammenfassung || ''}</div>
+      <div class="paradigm-grid">
+        <div class="paradigm-box"><div class="paradigm-label">Ursachen</div><div class="paradigm-value">${cat.ursachen || '–'}</div></div>
+        <div class="paradigm-box"><div class="paradigm-label">Phänomen</div><div class="paradigm-value">${cat.phaenomen || '–'}</div></div>
+        <div class="paradigm-box"><div class="paradigm-label">Kontext</div><div class="paradigm-value">${cat.kontext || '–'}</div></div>
+        <div class="paradigm-box"><div class="paradigm-label">Handlungen</div><div class="paradigm-value">${cat.handlungen || '–'}</div></div>
+        <div class="paradigm-box"><div class="paradigm-label">Konsequenzen</div><div class="paradigm-value">${cat.konsequenzen || '–'}</div></div>
+      </div>
+    </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function exportCategories() {
+  let text = `QUALANALYSE – PHASE II: AXIALES CODIEREN\n${'='.repeat(50)}\n\n`;
+  categories.forEach((cat, i) => {
+    text += `KATEGORIE ${i+1}: ${cat.kategorie}\n`;
+    text += `Codes: ${(cat.codes||[]).join(', ')}\n`;
+    text += `Ursachen: ${cat.ursachen}\n`;
+    text += `Phänomen: ${cat.phaenomen}\n`;
+    text += `Kontext: ${cat.kontext}\n`;
+    text += `Handlungen: ${cat.handlungen}\n`;
+    text += `Konsequenzen: ${cat.konsequenzen}\n`;
+    text += `Zusammenfassung: ${cat.zusammenfassung}\n\n`;
+  });
+  download('phase2_axiales_codieren.txt', text);
+}
+
+// ─── PHASE 3 ─────────────────────────────────────────────────────
+async function runPhase3() {
+  if (!categories.length) { alert('Bitte zuerst Phase 2 abschliessen.'); return; }
+
+  const btn = document.getElementById('selectiveBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px;border-top-color:var(--bg)"></span> ${t('loading_p3')}`;
+
+  document.getElementById('p3-content').innerHTML = `
+    <div class="loading-wrap">
+      <div class="spinner" style="border-top-color:var(--phase3)"></div>
+      <div class="loading-text">${t('loading_p3')}</div>
+    </div>`;
+
+  const systemPrompt = `Du bist ein Experte für Grounded Theory (Phase 3: Selektives Codieren).
+Antworte ausschliesslich in validem JSON. Kein Text ausserhalb des JSON.
+
+Du erhältst Kategorien aus Phase 2. Identifiziere die Kernkategorie und formuliere eine zusammenfassende Theorie.
+
+Antworte mit einem einzigen JSON-Objekt:
+- "kernkategorie": Name der Kernkategorie
+- "begruendung": Warum diese Kategorie zentral ist (3-4 Sätze)
+- "geschichte": Die "Geschichte" der Daten – zusammenfassende Erzählung aus Sicht der Forschungsfrage (5-8 Sätze, fliessend)
+- "bezuege": Array von Objekten mit {"kategorie": "...", "beziehung": "..."} – wie andere Kategorien mit der Kernkategorie zusammenhängen
+- "erkenntnis": Die zentrale wissenschaftliche Erkenntnis in 2-3 Sätzen`;
+
+  const catText = categories.map(c => `Kategorie: "${c.kategorie}" – ${c.zusammenfassung}`).join('\n');
+  const userPrompt = `Kategorien aus Phase 2:\n${catText}`;
+
+  try {
+    const raw = await callClaude(systemPrompt, userPrompt);
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    coreResult = JSON.parse(cleaned);
+    renderCore();
+    document.getElementById('dot3c').classList.add('phase3');
+  } catch(e) {
+    document.getElementById('p3-content').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠</div><div class="empty-text">Fehler: ${e.message}</div></div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<span>⟳</span> ${t('btn_selective')}`;
+}
+
+function renderCore() {
+  const c = coreResult;
+  const container = document.getElementById('p3-content');
+
+  let html = `<div class="export-bar">
+    <button class="btn btn-secondary" onclick="exportAll()" style="width:auto;padding:0.5rem 1rem;font-size:0.8rem">${t('export_txt')} (Vollbericht)</button>
+  </div>
+
+  <div class="core-card">
+    <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--phase3);opacity:0.7;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem">Kernkategorie</div>
+    <div class="core-title">${c.kernkategorie}</div>
+    <div style="font-size:0.9rem;line-height:1.7;color:var(--text)">${c.begruendung}</div>
+  </div>
+
+  <div style="margin-bottom:1.2rem">
+    <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.75rem">Beziehungen zu anderen Kategorien</div>
+    ${(c.bezuege || []).map(b => `
+      <div style="display:flex;gap:0.75rem;align-items:flex-start;margin-bottom:0.5rem;padding:0.6rem;background:var(--surface);border-radius:6px;border:1px solid var(--border)">
+        <span class="tag tag-familie" style="white-space:nowrap">${b.kategorie}</span>
+        <span style="font-size:0.82rem;color:var(--text-muted)">${b.beziehung}</span>
+      </div>`).join('')}
+  </div>
+
+  <div style="margin-bottom:1.2rem">
+    <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.75rem">Geschichte der Daten</div>
+    <div class="story-box">${c.geschichte}</div>
+  </div>
+
+  <div>
+    <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.75rem">Zentrale Erkenntnis</div>
+    <div class="story-box" style="border-left:3px solid var(--phase3)">${c.erkenntnis}</div>
+  </div>`;
+
+  container.innerHTML = html;
+}
+
+// ─── EXPORT ──────────────────────────────────────────────────────
+function exportAll() {
+  let text = `QUALANALYSE – VOLLSTÄNDIGER ANALYSEBERICHT\n${'='.repeat(55)}\n\n`;
+
+  text += `PHASE I: OFFENES CODIEREN\n${'-'.repeat(40)}\n`;
+  codes.forEach((c, i) => {
+    text += `\nCode ${i+1}: ${c.code}\n`;
+    text += `W-Frage: ${c.wFrage} | Codier-Familie: ${c.codierFamilie}\n`;
+    text += `Passage: "${c.passage}"\n`;
+    text += `Interpretation: ${c.interpretation}\n`;
+  });
+
+  text += `\n\nPHASE II: AXIALES CODIEREN\n${'-'.repeat(40)}\n`;
+  categories.forEach((cat, i) => {
+    text += `\nKategorie ${i+1}: ${cat.kategorie}\n`;
+    text += `Codes: ${(cat.codes||[]).join(', ')}\n`;
+    text += `Ursachen → Phänomen → Konsequenzen:\n${cat.ursachen} → ${cat.phaenomen} → ${cat.konsequenzen}\n`;
+    text += `Zusammenfassung: ${cat.zusammenfassung}\n`;
+  });
+
+  if (coreResult) {
+    text += `\n\nPHASE III: SELEKTIVES CODIEREN\n${'-'.repeat(40)}\n`;
+    text += `\nKernkategorie: ${coreResult.kernkategorie}\n`;
+    text += `Begründung: ${coreResult.begruendung}\n`;
+    text += `\nGeschichte der Daten:\n${coreResult.geschichte}\n`;
+    text += `\nZentrale Erkenntnis:\n${coreResult.erkenntnis}\n`;
+  }
+
+  download('qualanalyse_vollbericht.txt', text);
+}
+
+function download(filename, text) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── FILE UPLOAD ─────────────────────────────────────────────────
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// Drag & drop
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+});
+
+async function handleFileUpload(file) {
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  const successEl = document.getElementById('uploadSuccess');
+  successEl.style.display = 'block';
+  successEl.textContent = '⏳ Datei wird gelesen...';
+
+  try {
+    let text = '';
+
+    if (name.endsWith('.txt')) {
+      text = await file.text();
+
+    } else if (name.endsWith('.docx')) {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      text = result.value;
+
+    } else if (name.endsWith('.pdf')) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        pages.push(content.items.map(s => s.str).join(' '));
+      }
+      text = pages.join('\n\n');
+
+    } else {
+      successEl.textContent = '⚠ Format nicht unterstützt (nur .docx, .pdf, .txt)';
+      return;
+    }
+
+    document.getElementById('transcript').value = text.trim();
+    successEl.textContent = `✓ "${file.name}" geladen (${text.length} Zeichen)`;
+    successEl.style.color = 'var(--accent2)';
+
+  } catch(e) {
+    successEl.textContent = '⚠ Fehler beim Lesen: ' + e.message;
+    successEl.style.color = 'var(--danger)';
+  }
+}
+
+// Init sidebar display
+document.getElementById('sidebar-p1').style.display = 'flex';
+document.getElementById('sidebar-p1').style.flexDirection = 'column';
+document.getElementById('sidebar-p1').style.gap = '1.2rem';
+</script>
+</body>
+</html>
